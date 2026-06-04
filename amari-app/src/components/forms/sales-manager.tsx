@@ -166,7 +166,7 @@ export function SalesManager() {
   }
 
   function toggleRowSelection(index: number) {
-    setSelectedRows(prev => 
+    setSelectedRows(prev =>
       prev.includes(index) ? prev.filter(i => i !== index) : [...prev, index]
     );
   }
@@ -610,44 +610,44 @@ export function SalesManager() {
                 <span>Sold Items & Pricing</span>
                 {editing.items.length > 0 && <span className="text-[10px] bg-white/20 px-2 py-0.5 rounded">Items: {editing.items.length}</span>}
               </div>
-              
+
               {/* Bulk Update Controls */}
               {selectedRows.length > 1 && (
                 <div className="bg-zinc-100 p-3 border-b border-zinc-200 flex flex-wrap gap-4 items-end animate-in fade-in slide-in-from-top-1 duration-200">
                   <div className="text-[10px] font-bold text-zinc-500 uppercase w-full mb-1">Bulk Update ({selectedRows.length} rows selected)</div>
                   <div className="flex flex-col gap-1">
                     <label className="text-[10px] font-medium text-zinc-600">Diamond Price</label>
-                    <Input 
-                      value={bulkInputs.diamond_rate} 
-                      onChange={(e) => onBulkUpdate("diamond_rate", e.target.value)} 
-                      className="h-8 text-xs w-28 bg-white" 
+                    <Input
+                      value={bulkInputs.diamond_rate}
+                      onChange={(e) => onBulkUpdate("diamond_rate", e.target.value)}
+                      className="h-8 text-xs w-28 bg-white"
                       placeholder="Enter Price"
                     />
                   </div>
                   <div className="flex flex-col gap-1">
                     <label className="text-[10px] font-medium text-zinc-600">CS Rate</label>
-                    <Input 
-                      value={bulkInputs.cs_rate} 
-                      onChange={(e) => onBulkUpdate("cs_rate", e.target.value)} 
-                      className="h-8 text-xs w-28 bg-white" 
+                    <Input
+                      value={bulkInputs.cs_rate}
+                      onChange={(e) => onBulkUpdate("cs_rate", e.target.value)}
+                      className="h-8 text-xs w-28 bg-white"
                       placeholder="Enter Rate"
                     />
                   </div>
                   <div className="flex flex-col gap-1">
                     <label className="text-[10px] font-medium text-zinc-600">Labour Rate</label>
-                    <Input 
-                      value={bulkInputs.labour_rate} 
-                      onChange={(e) => onBulkUpdate("labour_rate", e.target.value)} 
-                      className="h-8 text-xs w-28 bg-white" 
+                    <Input
+                      value={bulkInputs.labour_rate}
+                      onChange={(e) => onBulkUpdate("labour_rate", e.target.value)}
+                      className="h-8 text-xs w-28 bg-white"
                       placeholder="Enter Rate"
                     />
                   </div>
                   <div className="flex flex-col gap-1">
                     <label className="text-[10px] font-medium text-zinc-600">EX Charge</label>
-                    <Input 
-                      value={bulkInputs.ex_charge} 
-                      onChange={(e) => onBulkUpdate("ex_charge", e.target.value)} 
-                      className="h-8 text-xs w-28 bg-white" 
+                    <Input
+                      value={bulkInputs.ex_charge}
+                      onChange={(e) => onBulkUpdate("ex_charge", e.target.value)}
+                      className="h-8 text-xs w-28 bg-white"
                       placeholder="Enter Charge"
                     />
                   </div>
@@ -659,8 +659,8 @@ export function SalesManager() {
                   <thead className="bg-[#f8f9fa] border-b border-zinc-200">
                     <tr className="divide-x divide-zinc-200">
                       <th className="px-2 py-2 font-bold text-zinc-600 uppercase text-center whitespace-nowrap w-8">
-                        <input 
-                          type="checkbox" 
+                        <input
+                          type="checkbox"
                           className="h-3 w-3 rounded border-zinc-300 text-zinc-900 focus:ring-0"
                           checked={editing.items.length > 0 && selectedRows.length === editing.items.length}
                           onChange={toggleSelectAll}
@@ -697,8 +697,8 @@ export function SalesManager() {
                       editing.items.map((item, idx) => (
                         <tr key={idx} className={`divide-x divide-zinc-200 border-b border-zinc-100 hover:bg-zinc-50/50 ${selectedRows.includes(idx) ? "bg-blue-50/30" : ""}`}>
                           <td className="p-1 text-center">
-                            <input 
-                              type="checkbox" 
+                            <input
+                              type="checkbox"
                               className="h-3 w-3 rounded border-zinc-300 text-zinc-900 focus:ring-0"
                               checked={selectedRows.includes(idx)}
                               onChange={() => toggleRowSelection(idx)}
@@ -777,7 +777,7 @@ export function SalesManager() {
                   </tbody>
                 </table>
               </div>
-              
+
             </div>
 
 

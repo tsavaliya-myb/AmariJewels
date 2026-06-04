@@ -136,7 +136,7 @@ export function StockManager() {
   }
 
   useEffect(() => {
-    readJson<Record<string, unknown>>("/api/stock")
+    readJson<Record<string, unknown>>("/api/stock?pageSize=all")
       .then((items) => setRows(items.map(normalizeStock)))
       .finally(() => setLoading(false));
     readJson<Record<string, unknown>>("/api/settings/categories?pageSize=100")
@@ -516,6 +516,7 @@ export function StockManager() {
             ) : null}
 
             <DataTable
+              pagination={true}
               columns={columns}
               empty="No stock items match the current filters."
               filters={

@@ -95,7 +95,7 @@ export function CustomerLedgerManager() {
   // Fetch ledger entries when date range changes
   useEffect(() => {
     setLoading(true);
-    let url = "/api/accounts/customer-ledger?pageSize=500";
+    let url = "/api/accounts/customer-ledger?pageSize=500&status=ACTIVE";
     if (appliedStartDate) url += `&startDate=${appliedStartDate}`;
     if (appliedEndDate) url += `&endDate=${appliedEndDate}`;
 

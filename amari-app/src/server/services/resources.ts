@@ -326,6 +326,15 @@ export function entityHandlers(config: ResourceConfig) {
           where: { id },
           data: { deletedAt: new Date(), status: config.delegate === "stockItem" ? "INACTIVE" : "INACTIVE" },
         });
+
+        // Cascade delete ledger entries for sales
+        if (config.delegate === "sale") {
+          await (prisma as any).customerLedgerEntry.updateMany({
+            where: { saleId: id },
+            data: { deletedAt: new Date(), status: "INACTIVE" }
+          });
+        }
+
         await audit(req, user.id, config.name, id, "DELETE", oldRecord, record);
 
         return ok({ ok: true });
