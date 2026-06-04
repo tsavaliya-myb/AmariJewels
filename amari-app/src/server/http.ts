@@ -3,7 +3,17 @@ import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 
 export function ok(data: unknown, init?: ResponseInit) {
-  return NextResponse.json(data, init);
+  const jsonString = JSON.stringify(data, (_, value) =>
+    typeof value === "bigint" ? value.toString() : value
+  );
+
+  const headers = new Headers(init?.headers);
+  headers.set("Content-Type", "application/json");
+
+  return new NextResponse(jsonString, {
+    ...init,
+    headers,
+  });
 }
 
 export function created(data: unknown) {

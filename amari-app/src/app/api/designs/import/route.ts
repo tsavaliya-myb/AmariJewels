@@ -167,7 +167,7 @@ export async function POST(req: NextRequest) {
 
         // Check if designNo already exists
         const existing = await tx.design.findFirst({
-          where: { designNo, deletedAt: null },
+          where: { designNo, status: { not: "INACTIVE" } },
           include: { images: true },
         });
 

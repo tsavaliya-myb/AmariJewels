@@ -41,6 +41,8 @@ type ResourceConfig = {
   dateField?: string;
   codeField?: string;
   codePrefix?: string;
+  uniqueFields?: string[];
+  uniqueCombinations?: string[][];
   include?: Record<string, unknown>;
   /** Lighter include for list (GET collection) queries — falls back to `include` if absent */
   listInclude?: Record<string, unknown>;
@@ -140,8 +142,8 @@ async function audit(
       entityType,
       entityId,
       action,
-      oldValues: oldValues == null ? undefined : JSON.parse(JSON.stringify(oldValues)),
-      newValues: newValues == null ? undefined : JSON.parse(JSON.stringify(newValues)),
+      oldValues: oldValues == null ? undefined : JSON.parse(JSON.stringify(oldValues, (_, v) => typeof v === 'bigint' ? v.toString() : v)),
+      newValues: newValues == null ? undefined : JSON.parse(JSON.stringify(newValues, (_, v) => typeof v === 'bigint' ? v.toString() : v)),
       ipAddress: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
       userAgent: req.headers.get("user-agent"),
     },
@@ -158,6 +160,43 @@ async function enforceWrite(req: NextRequest, config: ResourceConfig) {
   return user;
 }
 
+async function checkUniqueness(config: ResourceConfig, data: Record<string, unknown>, excludeId?: string) {
+  if (config.uniqueFields) {
+    for (const field of config.uniqueFields) {
+      if (data[field]) {
+        const where: Record<string, unknown> = {
+          [field]: data[field],
+          status: { not: "INACTIVE" },
+        };
+        if (excludeId) where.id = { not: excludeId };
+        const existing = await delegate(config).findFirst({ where });
+        if (existing) {
+          throw Object.assign(new Error(`A record with this ${field} already exists and is active`), { status: 409 });
+        }
+      }
+    }
+  }
+
+  if (config.uniqueCombinations) {
+    for (const fields of config.uniqueCombinations) {
+      const hasAllFields = fields.every((f) => data[f] !== undefined && data[f] !== null && data[f] !== "");
+      if (hasAllFields) {
+        const where: Record<string, unknown> = {
+          status: { not: "INACTIVE" },
+        };
+        for (const f of fields) {
+          where[f] = data[f];
+        }
+        if (excludeId) where.id = { not: excludeId };
+        const existing = await delegate(config).findFirst({ where });
+        if (existing) {
+          throw Object.assign(new Error(`A record with this combination of ${fields.join(", ")} already exists and is active`), { status: 409 });
+        }
+      }
+    }
+  }
+}
+
 export function collectionHandlers(config: ResourceConfig) {
   return {
     async GET(req: NextRequest) {
@@ -165,8 +204,8 @@ export function collectionHandlers(config: ResourceConfig) {
         await enforceRead(req);
         const page = toInt(req.nextUrl.searchParams.get("page"), 1);
         const rawPageSize = req.nextUrl.searchParams.get("pageSize");
-        const pageSize = rawPageSize === "all" || rawPageSize === "-1" 
-          ? 10000 
+        const pageSize = rawPageSize === "all" || rawPageSize === "-1"
+          ? 10000
           : Math.min(toInt(rawPageSize, 20), 100);
         const where = listWhere(req, config);
         const [items, total] = await Promise.all([
@@ -203,6 +242,9 @@ export function collectionHandlers(config: ResourceConfig) {
         }
 
         data = config.beforeCreate ? await config.beforeCreate(data) : data;
+        
+        await checkUniqueness(config, data);
+
         if (["customer", "supplier", "design", "stockItem"].includes(String(config.delegate))) {
           data.createdById = user.id;
           data.updatedById = user.id;
@@ -249,6 +291,9 @@ export function entityHandlers(config: ResourceConfig) {
         const body = await readJson<Record<string, unknown>>(req);
         let data = config.updateSchema.parse(body) as Record<string, unknown>;
         data = config.beforeUpdate ? await config.beforeUpdate(data) : data;
+
+        await checkUniqueness(config, data, id);
+
         if (["customer", "supplier", "design", "stockItem"].includes(String(config.delegate))) {
           data.updatedById = user.id;
         }
@@ -334,6 +379,7 @@ export const resources = {
     filterFields: ["status", "state", "city"],
     codeField: "code",
     codePrefix: "CUST",
+    uniqueFields: ["code"],
   },
   suppliers: {
     name: "Supplier",
@@ -344,6 +390,7 @@ export const resources = {
     filterFields: ["status", "state", "city"],
     codeField: "code",
     codePrefix: "SUP",
+    uniqueFields: ["code"],
   },
   categories: {
     name: "Category",
@@ -354,6 +401,7 @@ export const resources = {
     filterFields: ["status"],
     codeField: "code",
     codePrefix: "CAT",
+    uniqueFields: ["code", "name"],
     writeRole: "ADMIN",
   },
   subCategories: {
@@ -365,6 +413,8 @@ export const resources = {
     filterFields: ["status", "categoryId"],
     codeField: "code",
     codePrefix: "SUB",
+    uniqueFields: ["code"],
+    uniqueCombinations: [["categoryId", "name"]],
     include: { category: true },
     writeRole: "ADMIN",
   },
@@ -377,6 +427,7 @@ export const resources = {
     filterFields: ["status", "categoryId", "subCategoryId", "metalQuality"],
     codeField: "designNo",
     codePrefix: "DES",
+    uniqueFields: ["designNo"],
     include: { category: true, subCategory: true, images: true },
     sanitize: (record: unknown) => {
       const r = record as Record<string, unknown>;
@@ -399,6 +450,7 @@ export const resources = {
     filterFields: ["status", "metalQuality", "designId", "tagNo"],
     codeField: "tagNo",
     codePrefix: "TAG",
+    uniqueFields: ["tagNo"],
     include: { design: { include: { category: true, subCategory: true } }, category: true, subCategory: true },
     listInclude: { design: { select: { designNo: true } } },
   },
@@ -411,6 +463,7 @@ export const resources = {
     filterFields: ["status", "customerId", "invoiceType"],
     codeField: "invoiceNo",
     codePrefix: "INV",
+    uniqueFields: ["invoiceNo"],
     include: { customer: true },
   },
   users: {
@@ -420,6 +473,7 @@ export const resources = {
     updateSchema: userUpdateSchema,
     searchFields: ["username", "displayName", "mobile", "email"],
     filterFields: ["status", "role"],
+    uniqueFields: ["username"],
     writeRole: "ADMIN",
     ...userHooks,
   },
